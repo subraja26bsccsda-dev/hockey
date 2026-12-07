@@ -43,6 +43,31 @@ const defenders = [
   { x: 740, y: 260, radius: 22, fillColor: "#2563eb", strokeColor: "#ffffff" },
 ];
 
+const movingDefenders = [
+  {
+    x: 360,
+    y: 140,
+    radius: 22,
+    speed: 170,
+    dir: 1,
+    minX: 300,
+    maxX: 760,
+    fillColor: "#1d4ed8",
+    strokeColor: "#fde047",
+  },
+  {
+    x: 720,
+    y: 460,
+    radius: 22,
+    speed: 200,
+    dir: -1,
+    minX: 320,
+    maxX: 780,
+    fillColor: "#1d4ed8",
+    strokeColor: "#fde047",
+  },
+];
+
 const scoreValueEl = document.getElementById("scoreValue");
 
 const TARGET_SCORE = 3;
@@ -259,7 +284,7 @@ function drawRink() {
 }
 
 function drawDefenders() {
-  for (const defender of defenders) {
+  for (const defender of [...defenders, ...movingDefenders]) {
     ctx.save();
     ctx.fillStyle = defender.fillColor;
     ctx.strokeStyle = defender.strokeColor;
@@ -342,8 +367,22 @@ function resetPuck() {
   puck.vy = 0;
 }
 
+function updateMovingDefenders(deltaTime) {
+  for (const defender of movingDefenders) {
+    defender.x += defender.speed * defender.dir * deltaTime;
+
+    if (defender.x >= defender.maxX) {
+      defender.x = defender.maxX;
+      defender.dir = -1;
+    } else if (defender.x <= defender.minX) {
+      defender.x = defender.minX;
+      defender.dir = 1;
+    }
+  }
+}
+
 function checkDefenderCollisions() {
-  for (const defender of defenders) {
+  for (const defender of [...defenders, ...movingDefenders]) {
     const dx = puck.x - defender.x;
     const dy = puck.y - defender.y;
     const distance = Math.hypot(dx, dy);
@@ -460,6 +499,7 @@ function update(deltaTime) {
   puck.y += puck.vy * deltaTime;
 
   constrainPuckToRink();
+  updateMovingDefenders(deltaTime);
   checkDefenderCollisions();
   checkGoal();
 
