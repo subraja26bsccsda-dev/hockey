@@ -141,14 +141,20 @@ function getActiveMovingDefenders() {
 
 const scoreValueEl = document.getElementById("scoreValue");
 const levelValueEl = document.getElementById("levelValue");
+const timerValueEl = document.getElementById("timerValue");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
+const restartBtn = document.getElementById("restartBtn");
 
 const TARGET_SCORE = 3;
 const BASE_PUCK_SPEED = 320;
+const LEVEL3_TIME_LIMIT = 45;
 let currentLevel = 1;
 let defenderSpeedMultiplier = 1;
 let score = 0;
 let levelComplete = false;
+let timeUp = false;
+let timeRemaining = 0;
+let timerAccumulator = 0;
 
 const RIGHT_GOAL = {
   x: RINK.x + RINK.width - 78,
@@ -436,6 +442,29 @@ function drawLevelCompleteBanner() {
   ctx.restore();
 }
 
+function drawTimeUpBanner() {
+  if (!timeUp) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+  ctx.fillRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("TIME UP!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  ctx.restore();
+}
+
 const INITIAL_MOVING_DEFENDERS = movingDefenders.map((d) => ({
   x: d.x,
   y: d.y,
@@ -462,10 +491,18 @@ function resetMovingDefenders() {
   });
 }
 
+function updateTimerHUD() {
+  if (!timerValueEl) return;
+  timerValueEl.textContent = currentLevel === 3 ? `${timeRemaining}s` : "--";
+}
+
 function startNextLevel() {
   currentLevel += 1;
   score = 0;
   levelComplete = false;
+  timeUp = false;
+  timerAccumulator = 0;
+  timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
   defenderSpeedMultiplier = currentLevel === 2 ? 1.25 : 1.5;
   puck.speed = currentLevel === 2 ? BASE_PUCK_SPEED * 1.1 : BASE_PUCK_SPEED * 1.22;
 
@@ -474,13 +511,37 @@ function startNextLevel() {
 
   if (levelValueEl) levelValueEl.textContent = String(currentLevel);
   if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateTimerHUD();
   if (nextLevelBtn) nextLevelBtn.classList.add("hidden");
+  if (restartBtn) restartBtn.classList.add("hidden");
 
   showStatusMessage(`Level ${currentLevel}! Speed Up!`, "#38bdf8", 2.0);
 }
 
+function restartCurrentLevel() {
+  score = 0;
+  levelComplete = false;
+  timeUp = false;
+  timerAccumulator = 0;
+  timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
+  defenderSpeedMultiplier = currentLevel === 3 ? 1.5 : currentLevel === 2 ? 1.25 : 1;
+
+  resetPuck();
+  resetMovingDefenders();
+
+  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateTimerHUD();
+  if (restartBtn) restartBtn.classList.add("hidden");
+
+  showStatusMessage(`Level ${currentLevel} Restarted!`, "#38bdf8", 1.5);
+}
+
 if (nextLevelBtn) {
   nextLevelBtn.addEventListener("click", startNextLevel);
+}
+
+if (restartBtn) {
+  restartBtn.addEventListener("click", restartCurrentLevel);
 }
 
 function resetPuck() {
@@ -628,7 +689,23 @@ function update(deltaTime) {
     statusMessageTimer = Math.max(0, statusMessageTimer - deltaTime);
   }
 
-  if (levelComplete) return;
+  if (levelComplete || timeUp) return;
+
+  if (currentLevel === 3) {
+    timerAccumulator += deltaTime;
+    while (timerAccumulator >= 1) {
+      timerAccumulator -= 1;
+      timeRemaining = Math.max(0, timeRemaining - 1);
+      updateTimerHUD();
+
+      if (timeRemaining === 0) {
+        timeUp = true;
+        if (restartBtn) restartBtn.classList.remove("hidden");
+        showStatusMessage("TIME UP!", "#ef4444", 2.0);
+        return;
+      }
+    }
+  }
 
   let moveX = 0;
   let moveY = 0;
@@ -665,6 +742,7 @@ function render() {
   drawPuck();
   drawStatusMessage();
   drawLevelCompleteBanner();
+  drawTimeUpBanner();
 }
 
 function gameLoop(timestamp) {

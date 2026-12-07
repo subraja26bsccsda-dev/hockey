@@ -42,6 +42,10 @@ body {
   color: #38bdf8;
 }
 
+#timerValue {
+  color: #fbbf24;
+}
+
 .canvas-wrapper {
   position: relative;
   display: inline-block;
