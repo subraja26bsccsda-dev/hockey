@@ -95,8 +95,12 @@ const movingDefenders = [
 ];
 
 const scoreValueEl = document.getElementById("scoreValue");
+const levelValueEl = document.getElementById("levelValue");
 
 const TARGET_SCORE = 3;
+const BASE_PUCK_SPEED = 320;
+let currentLevel = 1;
+let defenderSpeedMultiplier = 1;
 let score = 0;
 let levelComplete = false;
 
@@ -378,7 +382,7 @@ function drawLevelCompleteBanner() {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#4ade80";
   ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Level 1 Complete!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 14);
+  ctx.fillText(`Level ${currentLevel} Complete!`, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 14);
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
@@ -396,7 +400,7 @@ function resetPuck() {
 function updateMovingDefenders(deltaTime) {
   for (const defender of movingDefenders) {
     const coord = defender.axis === "y" ? "y" : "x";
-    defender[coord] += defender.speed * defender.dir * deltaTime;
+    defender[coord] += defender.speed * defenderSpeedMultiplier * defender.dir * deltaTime;
 
     if (defender[coord] >= defender.max) {
       defender[coord] = defender.max;
@@ -432,16 +436,28 @@ function checkGoal() {
 
   if (inGoalX && inGoalY) {
     score += 1;
-    if (scoreValueEl) {
-      scoreValueEl.textContent = String(score);
-    }
     resetPuck();
 
     if (score >= TARGET_SCORE) {
-      levelComplete = true;
-      showStatusMessage("GOAL!", "#22c55e", 1.5);
+      if (currentLevel === 1) {
+        currentLevel = 2;
+        score = 0;
+        defenderSpeedMultiplier = 1.25;
+        puck.speed = BASE_PUCK_SPEED * 1.1;
+        if (levelValueEl) {
+          levelValueEl.textContent = String(currentLevel);
+        }
+        showStatusMessage("Level 2! Speed Up!", "#38bdf8", 2.0);
+      } else {
+        levelComplete = true;
+        showStatusMessage("GOAL!", "#22c55e", 1.5);
+      }
     } else {
       showStatusMessage("GOAL!", "#22c55e", 1.5);
+    }
+
+    if (scoreValueEl) {
+      scoreValueEl.textContent = String(score);
     }
   }
 }
