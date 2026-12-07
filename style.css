@@ -42,6 +42,38 @@ body {
   color: #38bdf8;
 }
 
+.canvas-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.next-level-btn {
+  position: absolute;
+  left: 50%;
+  top: 63%;
+  transform: translate(-50%, -50%);
+  padding: 12px 28px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #22c55e;
+  border: 2px solid #86efac;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.next-level-btn:hover {
+  background-color: #16a34a;
+  transform: translate(-50%, -52%);
+}
+
+.hidden {
+  display: none;
+}
+
 #gameCanvas {
   display: block;
   width: 1000px;

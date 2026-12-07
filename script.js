@@ -96,6 +96,7 @@ const movingDefenders = [
 
 const scoreValueEl = document.getElementById("scoreValue");
 const levelValueEl = document.getElementById("levelValue");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
 
 const TARGET_SCORE = 3;
 const BASE_PUCK_SPEED = 320;
@@ -381,13 +382,48 @@ function drawLevelCompleteBanner() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#4ade80";
-  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Level ${currentLevel} Complete!`, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 14);
+  ctx.font = "bold 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`LEVEL ${currentLevel} COMPLETED`, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Final Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
+  ctx.fillText(`Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
   ctx.restore();
+}
+
+const INITIAL_MOVING_DEFENDERS = movingDefenders.map((d) => ({
+  x: d.x,
+  y: d.y,
+  dir: d.dir,
+}));
+
+function resetMovingDefenders() {
+  movingDefenders.forEach((defender, index) => {
+    defender.x = INITIAL_MOVING_DEFENDERS[index].x;
+    defender.y = INITIAL_MOVING_DEFENDERS[index].y;
+    defender.dir = INITIAL_MOVING_DEFENDERS[index].dir;
+  });
+}
+
+function startNextLevel() {
+  currentLevel += 1;
+  score = 0;
+  levelComplete = false;
+  defenderSpeedMultiplier = currentLevel === 2 ? 1.25 : 1.5;
+  puck.speed = currentLevel === 2 ? BASE_PUCK_SPEED * 1.1 : BASE_PUCK_SPEED * 1.18;
+
+  resetPuck();
+  resetMovingDefenders();
+
+  if (levelValueEl) levelValueEl.textContent = String(currentLevel);
+  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  if (nextLevelBtn) nextLevelBtn.classList.add("hidden");
+
+  showStatusMessage(`Level ${currentLevel}! Speed Up!`, "#38bdf8", 2.0);
+}
+
+if (nextLevelBtn) {
+  nextLevelBtn.addEventListener("click", startNextLevel);
 }
 
 function resetPuck() {
@@ -444,10 +480,17 @@ function checkGoal() {
         score = 0;
         defenderSpeedMultiplier = 1.25;
         puck.speed = BASE_PUCK_SPEED * 1.1;
+        resetMovingDefenders();
         if (levelValueEl) {
           levelValueEl.textContent = String(currentLevel);
         }
         showStatusMessage("Level 2! Speed Up!", "#38bdf8", 2.0);
+      } else if (currentLevel === 2) {
+        levelComplete = true;
+        if (nextLevelBtn) {
+          nextLevelBtn.classList.remove("hidden");
+        }
+        showStatusMessage("GOAL!", "#22c55e", 1.5);
       } else {
         levelComplete = true;
         showStatusMessage("GOAL!", "#22c55e", 1.5);
@@ -521,6 +564,12 @@ function constrainPuckToRink() {
 }
 
 function update(deltaTime) {
+  if (statusMessageTimer > 0) {
+    statusMessageTimer = Math.max(0, statusMessageTimer - deltaTime);
+  }
+
+  if (levelComplete) return;
+
   let moveX = 0;
   let moveY = 0;
 
@@ -545,10 +594,6 @@ function update(deltaTime) {
   updateMovingDefenders(deltaTime);
   checkDefenderCollisions();
   checkGoal();
-
-  if (statusMessageTimer > 0) {
-    statusMessageTimer = Math.max(0, statusMessageTimer - deltaTime);
-  }
 }
 
 function render() {
