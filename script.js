@@ -100,7 +100,7 @@ const level3ExtraDefenders = [
     y: 300,
     radius: 21,
     axis: "x",
-    speed: 225,
+    speed: 255,
     dir: 1,
     min: 330,
     max: 700,
@@ -112,7 +112,7 @@ const level3ExtraDefenders = [
     y: 190,
     radius: 21,
     axis: "y",
-    speed: 175,
+    speed: 210,
     dir: -1,
     min: 95,
     max: 295,
@@ -124,7 +124,7 @@ const level3ExtraDefenders = [
     y: 410,
     radius: 21,
     axis: "y",
-    speed: 185,
+    speed: 235,
     dir: 1,
     min: 305,
     max: 505,
@@ -467,7 +467,7 @@ function startNextLevel() {
   score = 0;
   levelComplete = false;
   defenderSpeedMultiplier = currentLevel === 2 ? 1.25 : 1.5;
-  puck.speed = currentLevel === 2 ? BASE_PUCK_SPEED * 1.1 : BASE_PUCK_SPEED * 1.18;
+  puck.speed = currentLevel === 2 ? BASE_PUCK_SPEED * 1.1 : BASE_PUCK_SPEED * 1.22;
 
   resetPuck();
   resetMovingDefenders();
@@ -553,6 +553,9 @@ function checkGoal() {
         showStatusMessage("GOAL!", "#22c55e", 1.5);
       }
     } else {
+      if (currentLevel === 3) {
+        defenderSpeedMultiplier = 1.5 + score * 0.12;
+      }
       showStatusMessage("GOAL!", "#22c55e", 1.5);
     }
 
