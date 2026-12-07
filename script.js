@@ -209,6 +209,7 @@ let levelCollisions = 0;
 let lives = MAX_LIVES;
 let collisionCooldown = 0;
 let goalCooldown = 0;
+let goalFlashTimer = 0;
 let levelComplete = false;
 let timeUp = false;
 let gameOver = false;
@@ -818,15 +819,17 @@ function checkDefenderCollisions() {
 function checkGoal() {
   if (goalCooldown > 0) return;
 
+  const activeGoal = getActiveGoalBounds();
   const inGoalX =
-    puck.x + puck.radius >= RIGHT_GOAL.x &&
-    puck.x - puck.radius <= RIGHT_GOAL.x + RIGHT_GOAL.depth;
+    puck.x + puck.radius >= activeGoal.x &&
+    puck.x - puck.radius <= activeGoal.x + activeGoal.depth;
   const inGoalY =
-    puck.y >= RIGHT_GOAL.yTop &&
-    puck.y <= RIGHT_GOAL.yBottom;
+    puck.y >= activeGoal.yTop &&
+    puck.y <= activeGoal.yBottom;
 
   if (inGoalX && inGoalY) {
     goalCooldown = GOAL_COOLDOWN_SECONDS;
+    goalFlashTimer = 0.6;
     goalsInLevel += 1;
     totalScore += GOAL_POINTS;
     updateScoreHUD();
@@ -871,6 +874,66 @@ function checkGoal() {
       showStatusMessage(`GOAL! +${GOAL_POINTS}`, "#22c55e", 1.5);
     }
   }
+}
+
+function getActiveGoalBounds() {
+  if (currentLevel >= 4) {
+    const centerY = RINK.y + RINK.height / 2;
+    return {
+      x: RIGHT_GOAL.x,
+      depth: RIGHT_GOAL.depth,
+      yTop: centerY - 32,
+      yBottom: centerY + 32,
+    };
+  }
+  return RIGHT_GOAL;
+}
+
+function drawChampionshipGoalBlocks() {
+  if (currentLevel < 4) return;
+
+  const activeGoal = getActiveGoalBounds();
+  ctx.save();
+
+  // Subtle highlight on the valid narrow scoring region
+  ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
+  ctx.fillRect(
+    activeGoal.x,
+    activeGoal.yTop,
+    activeGoal.depth,
+    activeGoal.yBottom - activeGoal.yTop
+  );
+
+  // Top and bottom goal-mouth blockers
+  ctx.fillStyle = "#ef4444";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+
+  for (const blockY of [activeGoal.yTop - 8, activeGoal.yBottom + 8]) {
+    ctx.beginPath();
+    ctx.arc(activeGoal.x, blockY, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawGoalEffect() {
+  if (goalFlashTimer <= 0) return;
+
+  const progress = 1 - goalFlashTimer / 0.6;
+  const centerY = RINK.y + RINK.height / 2;
+  const radius = 24 + progress * 55;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - progress);
+  ctx.strokeStyle = "#4ade80";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(RIGHT_GOAL.x + 10, centerY, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawPuck() {
@@ -944,6 +1007,10 @@ function update(deltaTime) {
     goalCooldown = Math.max(0, goalCooldown - deltaTime);
   }
 
+  if (goalFlashTimer > 0) {
+    goalFlashTimer = Math.max(0, goalFlashTimer - deltaTime);
+  }
+
   if (levelComplete || timeUp || gameOver) return;
 
   levelElapsedTime += deltaTime;
@@ -995,8 +1062,10 @@ function render() {
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   drawRink();
+  drawChampionshipGoalBlocks();
   drawDefenders();
   drawPuck();
+  drawGoalEffect();
   drawStatusMessage();
   drawLevelCompleteBanner();
   drawTimeUpBanner();
