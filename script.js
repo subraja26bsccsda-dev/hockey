@@ -46,25 +46,51 @@ const defenders = [
 const movingDefenders = [
   {
     x: 360,
-    y: 140,
+    y: 135,
     radius: 22,
+    axis: "x",
     speed: 170,
     dir: 1,
-    minX: 300,
-    maxX: 760,
+    min: 300,
+    max: 760,
     fillColor: "#1d4ed8",
     strokeColor: "#fde047",
   },
   {
     x: 720,
-    y: 460,
+    y: 465,
     radius: 22,
-    speed: 200,
+    axis: "x",
+    speed: 210,
     dir: -1,
-    minX: 320,
-    maxX: 780,
+    min: 320,
+    max: 780,
     fillColor: "#1d4ed8",
     strokeColor: "#fde047",
+  },
+  {
+    x: 500,
+    y: 220,
+    radius: 22,
+    axis: "y",
+    speed: 155,
+    dir: 1,
+    min: 110,
+    max: 490,
+    fillColor: "#1d4ed8",
+    strokeColor: "#38bdf8",
+  },
+  {
+    x: 820,
+    y: 380,
+    radius: 22,
+    axis: "y",
+    speed: 190,
+    dir: -1,
+    min: 140,
+    max: 460,
+    fillColor: "#1d4ed8",
+    strokeColor: "#38bdf8",
   },
 ];
 
@@ -369,13 +395,14 @@ function resetPuck() {
 
 function updateMovingDefenders(deltaTime) {
   for (const defender of movingDefenders) {
-    defender.x += defender.speed * defender.dir * deltaTime;
+    const coord = defender.axis === "y" ? "y" : "x";
+    defender[coord] += defender.speed * defender.dir * deltaTime;
 
-    if (defender.x >= defender.maxX) {
-      defender.x = defender.maxX;
+    if (defender[coord] >= defender.max) {
+      defender[coord] = defender.max;
       defender.dir = -1;
-    } else if (defender.x <= defender.minX) {
-      defender.x = defender.minX;
+    } else if (defender[coord] <= defender.min) {
+      defender[coord] = defender.min;
       defender.dir = 1;
     }
   }
