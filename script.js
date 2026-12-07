@@ -140,6 +140,7 @@ function getActiveMovingDefenders() {
 }
 
 const scoreValueEl = document.getElementById("scoreValue");
+const bonusValueEl = document.getElementById("bonusValue");
 const levelValueEl = document.getElementById("levelValue");
 const livesValueEl = document.getElementById("livesValue");
 const timerValueEl = document.getElementById("timerValue");
@@ -148,16 +149,24 @@ const restartBtn = document.getElementById("restartBtn");
 const mainMenuBtn = document.getElementById("mainMenuBtn");
 
 const TARGET_SCORE = 3;
+const GOAL_POINTS = 100;
+const NO_HIT_BONUS = 150;
 const BASE_PUCK_SPEED = 320;
 const LEVEL3_TIME_LIMIT = 45;
 const MAX_LIVES = 3;
 const COLLISION_COOLDOWN_SECONDS = 1.0;
+const GOAL_COOLDOWN_SECONDS = 0.3;
 
 let currentLevel = 1;
 let defenderSpeedMultiplier = 1;
-let score = 0;
+let goalsInLevel = 0;
+let totalScore = 0;
+let bonusPoints = 0;
+let levelElapsedTime = 0;
+let levelCollisions = 0;
 let lives = MAX_LIVES;
 let collisionCooldown = 0;
+let goalCooldown = 0;
 let levelComplete = false;
 let timeUp = false;
 let gameOver = false;
@@ -446,7 +455,19 @@ function drawLevelCompleteBanner() {
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  if (currentLevel === 3) {
+    ctx.fillText(
+      `Total Score: ${totalScore}  |  Bonus: ${bonusPoints}  |  Time Left: ${timeRemaining}s`,
+      GAME_WIDTH / 2,
+      GAME_HEIGHT / 2 + 20
+    );
+  } else {
+    ctx.fillText(
+      `Total Score: ${totalScore}  |  Bonus: ${bonusPoints}`,
+      GAME_WIDTH / 2,
+      GAME_HEIGHT / 2 + 20
+    );
+  }
   ctx.restore();
 }
 
@@ -469,7 +490,7 @@ function drawGameOverBanner() {
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Level ${currentLevel} • Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  ctx.fillText(`Level ${currentLevel} • Total Score: ${totalScore}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
   ctx.restore();
 }
 
@@ -492,7 +513,19 @@ function drawTimeUpBanner() {
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  if (currentLevel === 3) {
+    ctx.fillText(
+      `Total Score: ${totalScore}  |  Bonus: ${bonusPoints}  |  Time Left: ${timeRemaining}s`,
+      GAME_WIDTH / 2,
+      GAME_HEIGHT / 2 + 20
+    );
+  } else {
+    ctx.fillText(
+      `Total Score: ${totalScore}  |  Bonus: ${bonusPoints}`,
+      GAME_WIDTH / 2,
+      GAME_HEIGHT / 2 + 20
+    );
+  }
   ctx.restore();
 }
 
@@ -515,7 +548,7 @@ function drawGameOverBanner() {
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Level ${currentLevel} • Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  ctx.fillText(`Level ${currentLevel} • Total Score: ${totalScore}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
   ctx.restore();
 }
 
@@ -550,11 +583,33 @@ function updateTimerHUD() {
   timerValueEl.textContent = currentLevel === 3 ? `${timeRemaining}s` : "--";
 }
 
+function updateScoreHUD() {
+  if (scoreValueEl) scoreValueEl.textContent = String(totalScore);
+  if (bonusValueEl) bonusValueEl.textContent = String(bonusPoints);
+}
+
+function awardLevelCompletionBonuses() {
+  const speedBonus =
+    currentLevel === 3
+      ? timeRemaining * 5
+      : Math.max(0, Math.round((30 - levelElapsedTime) * 5));
+  const noHitBonus = levelCollisions === 0 ? NO_HIT_BONUS : 0;
+  const levelBonus = speedBonus + noHitBonus;
+
+  bonusPoints += levelBonus;
+  totalScore += levelBonus;
+  updateScoreHUD();
+  return levelBonus;
+}
+
 function startNextLevel() {
   currentLevel += 1;
-  score = 0;
+  goalsInLevel = 0;
+  levelElapsedTime = 0;
+  levelCollisions = 0;
   levelComplete = false;
   timeUp = false;
+  goalCooldown = 0;
   timerAccumulator = 0;
   timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
   defenderSpeedMultiplier = currentLevel === 2 ? 1.25 : 1.5;
@@ -564,10 +619,9 @@ function startNextLevel() {
   resetMovingDefenders();
 
   if (levelValueEl) levelValueEl.textContent = String(currentLevel);
-  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateScoreHUD();
   updateTimerHUD();
-  if (nextLevelBtn) nextLevelBtn.classList.add("hidden");
-  if (restartBtn) restartBtn.classList.add("hidden");
+  hideEndButtons();
 
   showStatusMessage(`Level ${currentLevel}! Speed Up!`, "#38bdf8", 2.0);
 }
@@ -585,9 +639,12 @@ function hideEndButtons() {
 }
 
 function restartCurrentLevel() {
-  score = 0;
+  goalsInLevel = 0;
+  levelElapsedTime = 0;
+  levelCollisions = 0;
   lives = MAX_LIVES;
   collisionCooldown = 0;
+  goalCooldown = 0;
   levelComplete = false;
   timeUp = false;
   gameOver = false;
@@ -598,7 +655,7 @@ function restartCurrentLevel() {
   resetPuck();
   resetMovingDefenders();
 
-  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateScoreHUD();
   updateLivesHUD();
   updateTimerHUD();
   hideEndButtons();
@@ -608,9 +665,14 @@ function restartCurrentLevel() {
 
 function returnToMainMenu() {
   currentLevel = 1;
-  score = 0;
+  goalsInLevel = 0;
+  totalScore = 0;
+  bonusPoints = 0;
+  levelElapsedTime = 0;
+  levelCollisions = 0;
   lives = MAX_LIVES;
   collisionCooldown = 0;
+  goalCooldown = 0;
   levelComplete = false;
   timeUp = false;
   gameOver = false;
@@ -623,7 +685,7 @@ function returnToMainMenu() {
   resetMovingDefenders();
 
   if (levelValueEl) levelValueEl.textContent = String(currentLevel);
-  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateScoreHUD();
   updateLivesHUD();
   updateTimerHUD();
   hideEndButtons();
@@ -674,6 +736,7 @@ function checkDefenderCollisions() {
     const radiusSum = puck.radius + defender.radius;
 
     if (dx * dx + dy * dy < radiusSum * radiusSum) {
+      levelCollisions += 1;
       lives = Math.max(0, lives - 1);
       updateLivesHUD();
       collisionCooldown = COLLISION_COOLDOWN_SECONDS;
@@ -693,6 +756,8 @@ function checkDefenderCollisions() {
 }
 
 function checkGoal() {
+  if (goalCooldown > 0) return;
+
   const inGoalX =
     puck.x + puck.radius >= RIGHT_GOAL.x &&
     puck.x - puck.radius <= RIGHT_GOAL.x + RIGHT_GOAL.depth;
@@ -701,39 +766,43 @@ function checkGoal() {
     puck.y <= RIGHT_GOAL.yBottom;
 
   if (inGoalX && inGoalY) {
-    score += 1;
+    goalCooldown = GOAL_COOLDOWN_SECONDS;
+    goalsInLevel += 1;
+    totalScore += GOAL_POINTS;
+    updateScoreHUD();
     resetPuck();
 
-    if (score >= TARGET_SCORE) {
+    if (goalsInLevel >= TARGET_SCORE) {
+      const levelBonus = awardLevelCompletionBonuses();
       if (currentLevel === 1) {
         currentLevel = 2;
-        score = 0;
+        goalsInLevel = 0;
+        levelElapsedTime = 0;
+        levelCollisions = 0;
         defenderSpeedMultiplier = 1.25;
         puck.speed = BASE_PUCK_SPEED * 1.1;
         resetMovingDefenders();
         if (levelValueEl) {
           levelValueEl.textContent = String(currentLevel);
         }
-        showStatusMessage("Level 2! Speed Up!", "#38bdf8", 2.0);
+        showStatusMessage(`Level 2! +${levelBonus} Bonus!`, "#38bdf8", 2.0);
       } else if (currentLevel === 2) {
         levelComplete = true;
         if (nextLevelBtn) {
           nextLevelBtn.classList.remove("hidden");
         }
-        showStatusMessage("GOAL!", "#22c55e", 1.5);
+        showStatusMessage(`GOAL! +${levelBonus} Bonus!`, "#22c55e", 1.5);
       } else {
         levelComplete = true;
-        showStatusMessage("GOAL!", "#22c55e", 1.5);
+        if (restartBtn) restartBtn.classList.remove("hidden");
+        if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
+        showStatusMessage(`Level 3 Complete! +${levelBonus} Bonus!`, "#22c55e", 2.0);
       }
     } else {
       if (currentLevel === 3) {
-        defenderSpeedMultiplier = 1.5 + score * 0.12;
+        defenderSpeedMultiplier = 1.5 + goalsInLevel * 0.12;
       }
-      showStatusMessage("GOAL!", "#22c55e", 1.5);
-    }
-
-    if (scoreValueEl) {
-      scoreValueEl.textContent = String(score);
+      showStatusMessage(`GOAL! +${GOAL_POINTS}`, "#22c55e", 1.5);
     }
   }
 }
@@ -805,7 +874,13 @@ function update(deltaTime) {
     collisionCooldown = Math.max(0, collisionCooldown - deltaTime);
   }
 
+  if (goalCooldown > 0) {
+    goalCooldown = Math.max(0, goalCooldown - deltaTime);
+  }
+
   if (levelComplete || timeUp || gameOver) return;
+
+  levelElapsedTime += deltaTime;
 
   if (currentLevel === 3) {
     timerAccumulator += deltaTime;
