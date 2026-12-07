@@ -1,0 +1,223 @@
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const GAME_WIDTH = 1000;
+const GAME_HEIGHT = 600;
+const BACKGROUND_COLOR = "#0a192f";
+
+canvas.width = GAME_WIDTH;
+canvas.height = GAME_HEIGHT;
+
+const RINK = {
+  x: 20,
+  y: 20,
+  width: GAME_WIDTH - 40,
+  height: GAME_HEIGHT - 40,
+  cornerRadius: 90,
+  iceColor: "#dff2ff",
+  boardColor: "#1b3b5f",
+  redLineColor: "#d62828",
+  blueLineColor: "#1d4ed8",
+  creaseFill: "#b6e0fe",
+};
+
+let lastTime = 0;
+
+function drawRoundedRectPath(x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function drawFaceoffCircle(x, y, radius, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGoalCrease(x, y, radius, isLeft) {
+  ctx.fillStyle = RINK.creaseFill;
+  ctx.strokeStyle = RINK.redLineColor;
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  if (isLeft) {
+    ctx.arc(x, y, radius, -Math.PI / 2, Math.PI / 2, false);
+  } else {
+    ctx.arc(x, y, radius, Math.PI / 2, -Math.PI / 2, false);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawGoalpost(goalLineX, centerY, isLeft) {
+  const goalWidth = 96;
+  const goalDepth = 26;
+  const halfWidth = goalWidth / 2;
+  const backX = isLeft ? goalLineX - goalDepth : goalLineX + goalDepth;
+
+  // Netting background
+  ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.beginPath();
+  ctx.rect(
+    isLeft ? backX : goalLineX,
+    centerY - halfWidth,
+    goalDepth,
+    goalWidth
+  );
+  ctx.fill();
+
+  // Netting mesh lines
+  ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+  ctx.lineWidth = 1;
+  for (let y = centerY - halfWidth + 12; y < centerY + halfWidth; y += 12) {
+    ctx.beginPath();
+    ctx.moveTo(goalLineX, y);
+    ctx.lineTo(backX, y);
+    ctx.stroke();
+  }
+
+  // Goal frame
+  ctx.strokeStyle = RINK.redLineColor;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(goalLineX, centerY - halfWidth);
+  ctx.lineTo(backX, centerY - halfWidth);
+  ctx.lineTo(backX, centerY + halfWidth);
+  ctx.lineTo(goalLineX, centerY + halfWidth);
+  ctx.stroke();
+
+  // Goalposts
+  ctx.fillStyle = RINK.redLineColor;
+  for (const postY of [centerY - halfWidth, centerY + halfWidth]) {
+    ctx.beginPath();
+    ctx.arc(goalLineX, postY, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawRink() {
+  const { x, y, width, height, cornerRadius } = RINK;
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  const leftGoalLineX = x + 78;
+  const rightGoalLineX = x + width - 78;
+  const leftBlueLineX = x + width * 0.34;
+  const rightBlueLineX = x + width * 0.66;
+
+  // Ice surface
+  drawRoundedRectPath(x, y, width, height, cornerRadius);
+  ctx.fillStyle = RINK.iceColor;
+  ctx.fill();
+
+  // Clip markings to the rounded rink
+  ctx.save();
+  drawRoundedRectPath(x, y, width, height, cornerRadius);
+  ctx.clip();
+
+  // Goal lines (red)
+  ctx.strokeStyle = RINK.redLineColor;
+  ctx.lineWidth = 3;
+  for (const lineX of [leftGoalLineX, rightGoalLineX]) {
+    ctx.beginPath();
+    ctx.moveTo(lineX, y);
+    ctx.lineTo(lineX, y + height);
+    ctx.stroke();
+  }
+
+  // Blue lines
+  ctx.strokeStyle = RINK.blueLineColor;
+  ctx.lineWidth = 8;
+  for (const lineX of [leftBlueLineX, rightBlueLineX]) {
+    ctx.beginPath();
+    ctx.moveTo(lineX, y);
+    ctx.lineTo(lineX, y + height);
+    ctx.stroke();
+  }
+
+  // Center red line
+  ctx.strokeStyle = RINK.redLineColor;
+  ctx.lineWidth = 6;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath();
+  ctx.moveTo(centerX, y);
+  ctx.lineTo(centerX, y + height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Center circle & center dot
+  drawFaceoffCircle(centerX, centerY, 68, RINK.blueLineColor);
+
+  // End-zone faceoff circles
+  const endCircleOffsetX = 165;
+  const endCircleOffsetY = 140;
+  drawFaceoffCircle(x + endCircleOffsetX, centerY - endCircleOffsetY, 52, RINK.redLineColor);
+  drawFaceoffCircle(x + endCircleOffsetX, centerY + endCircleOffsetY, 52, RINK.redLineColor);
+  drawFaceoffCircle(x + width - endCircleOffsetX, centerY - endCircleOffsetY, 52, RINK.redLineColor);
+  drawFaceoffCircle(x + width - endCircleOffsetX, centerY + endCircleOffsetY, 52, RINK.redLineColor);
+
+  // Neutral-zone faceoff dots
+  ctx.fillStyle = RINK.redLineColor;
+  for (const dotX of [leftBlueLineX + 35, rightBlueLineX - 35]) {
+    for (const dotY of [centerY - endCircleOffsetY, centerY + endCircleOffsetY]) {
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Goal creases
+  drawGoalCrease(leftGoalLineX, centerY, 44, true);
+  drawGoalCrease(rightGoalLineX, centerY, 44, false);
+
+  // Goalpost structures
+  drawGoalpost(leftGoalLineX, centerY, true);
+  drawGoalpost(rightGoalLineX, centerY, false);
+
+  ctx.restore();
+
+  // Rink boundary boards
+  drawRoundedRectPath(x, y, width, height, cornerRadius);
+  ctx.strokeStyle = RINK.boardColor;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+}
+
+function update(deltaTime) {
+  // Game state updates will go here
+}
+
+function render() {
+  ctx.fillStyle = BACKGROUND_COLOR;
+  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  drawRink();
+}
+
+function gameLoop(timestamp) {
+  const deltaTime = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+
+  update(deltaTime);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
