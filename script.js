@@ -243,6 +243,51 @@ function drawPuck() {
   ctx.restore();
 }
 
+function constrainPuckToRink() {
+  const minX = RINK.x + puck.radius;
+  const maxX = RINK.x + RINK.width - puck.radius;
+  const minY = RINK.y + puck.radius;
+  const maxY = RINK.y + RINK.height - puck.radius;
+
+  puck.x = Math.max(minX, Math.min(maxX, puck.x));
+  puck.y = Math.max(minY, Math.min(maxY, puck.y));
+
+  // Keep puck inside the four rounded rink corners
+  const innerLeft = RINK.x + RINK.cornerRadius;
+  const innerRight = RINK.x + RINK.width - RINK.cornerRadius;
+  const innerTop = RINK.y + RINK.cornerRadius;
+  const innerBottom = RINK.y + RINK.height - RINK.cornerRadius;
+  const maxCornerDist = RINK.cornerRadius - puck.radius;
+
+  let cornerX = null;
+  let cornerY = null;
+
+  if (puck.x < innerLeft && puck.y < innerTop) {
+    cornerX = innerLeft;
+    cornerY = innerTop;
+  } else if (puck.x > innerRight && puck.y < innerTop) {
+    cornerX = innerRight;
+    cornerY = innerTop;
+  } else if (puck.x < innerLeft && puck.y > innerBottom) {
+    cornerX = innerLeft;
+    cornerY = innerBottom;
+  } else if (puck.x > innerRight && puck.y > innerBottom) {
+    cornerX = innerRight;
+    cornerY = innerBottom;
+  }
+
+  if (cornerX !== null && cornerY !== null) {
+    const dx = puck.x - cornerX;
+    const dy = puck.y - cornerY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > maxCornerDist && dist > 0) {
+      puck.x = cornerX + (dx / dist) * maxCornerDist;
+      puck.y = cornerY + (dy / dist) * maxCornerDist;
+    }
+  }
+}
+
 function update(deltaTime) {
   let moveX = 0;
   let moveY = 0;
@@ -264,13 +309,7 @@ function update(deltaTime) {
   puck.x += puck.vx * deltaTime;
   puck.y += puck.vy * deltaTime;
 
-  const minX = RINK.x + puck.radius;
-  const maxX = RINK.x + RINK.width - puck.radius;
-  const minY = RINK.y + puck.radius;
-  const maxY = RINK.y + RINK.height - puck.radius;
-
-  puck.x = Math.max(minX, Math.min(maxX, puck.x));
-  puck.y = Math.max(minY, Math.min(maxY, puck.y));
+  constrainPuckToRink();
 }
 
 function render() {
