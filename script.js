@@ -21,9 +21,14 @@ const RINK = {
   creaseFill: "#b6e0fe",
 };
 
-const puck = {
+const PUCK_START = {
   x: RINK.x + 150,
   y: RINK.y + RINK.height / 2,
+};
+
+const puck = {
+  x: PUCK_START.x,
+  y: PUCK_START.y,
   radius: 14,
   speed: 320,
   vx: 0,
@@ -31,6 +36,15 @@ const puck = {
   fillColor: "#111827",
   strokeColor: "#e2e8f0",
 };
+
+const defenders = [
+  { x: 420, y: 210, radius: 22, fillColor: "#2563eb", strokeColor: "#ffffff" },
+  { x: 580, y: 390, radius: 22, fillColor: "#2563eb", strokeColor: "#ffffff" },
+  { x: 740, y: 260, radius: 22, fillColor: "#2563eb", strokeColor: "#ffffff" },
+];
+
+let collisionMessage = "";
+let collisionMessageTimer = 0;
 
 const keys = {};
 
@@ -230,6 +244,76 @@ function drawRink() {
   ctx.stroke();
 }
 
+function drawDefenders() {
+  for (const defender of defenders) {
+    ctx.save();
+    ctx.fillStyle = defender.fillColor;
+    ctx.strokeStyle = defender.strokeColor;
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner accent ring
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(defender.x, defender.y, defender.radius * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawCollisionMessage() {
+  if (collisionMessageTimer <= 0 || !collisionMessage) return;
+
+  ctx.save();
+  ctx.font = "bold 22px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const textWidth = ctx.measureText(collisionMessage).width;
+  const boxWidth = textWidth + 36;
+  const boxHeight = 42;
+  const boxX = GAME_WIDTH / 2 - boxWidth / 2;
+  const boxY = 36;
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText(collisionMessage, GAME_WIDTH / 2, boxY + boxHeight / 2);
+  ctx.restore();
+}
+
+function resetPuck() {
+  puck.x = PUCK_START.x;
+  puck.y = PUCK_START.y;
+  puck.vx = 0;
+  puck.vy = 0;
+}
+
+function checkDefenderCollisions() {
+  for (const defender of defenders) {
+    const dx = puck.x - defender.x;
+    const dy = puck.y - defender.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance < puck.radius + defender.radius) {
+      resetPuck();
+      collisionMessage = "Blocked by Defender! Puck Reset";
+      collisionMessageTimer = 1.5;
+      break;
+    }
+  }
+}
+
 function drawPuck() {
   ctx.save();
   ctx.fillStyle = puck.fillColor;
@@ -310,6 +394,11 @@ function update(deltaTime) {
   puck.y += puck.vy * deltaTime;
 
   constrainPuckToRink();
+  checkDefenderCollisions();
+
+  if (collisionMessageTimer > 0) {
+    collisionMessageTimer = Math.max(0, collisionMessageTimer - deltaTime);
+  }
 }
 
 function render() {
@@ -317,7 +406,9 @@ function render() {
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   drawRink();
+  drawDefenders();
   drawPuck();
+  drawCollisionMessage();
 }
 
 function gameLoop(timestamp) {
