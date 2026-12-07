@@ -43,8 +43,22 @@ const defenders = [
   { x: 740, y: 260, radius: 22, fillColor: "#2563eb", strokeColor: "#ffffff" },
 ];
 
-let collisionMessage = "";
-let collisionMessageTimer = 0;
+const scoreValueEl = document.getElementById("scoreValue");
+
+const TARGET_SCORE = 3;
+let score = 0;
+let levelComplete = false;
+
+const RIGHT_GOAL = {
+  x: RINK.x + RINK.width - 78,
+  depth: 26,
+  yTop: RINK.y + RINK.height / 2 - 48,
+  yBottom: RINK.y + RINK.height / 2 + 48,
+};
+
+let statusMessage = "";
+let statusMessageColor = "#ef4444";
+let statusMessageTimer = 0;
 
 const keys = {};
 
@@ -266,15 +280,21 @@ function drawDefenders() {
   }
 }
 
-function drawCollisionMessage() {
-  if (collisionMessageTimer <= 0 || !collisionMessage) return;
+function showStatusMessage(text, color, duration = 1.5) {
+  statusMessage = text;
+  statusMessageColor = color;
+  statusMessageTimer = duration;
+}
+
+function drawStatusMessage() {
+  if (statusMessageTimer <= 0 || !statusMessage) return;
 
   ctx.save();
   ctx.font = "bold 22px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const textWidth = ctx.measureText(collisionMessage).width;
+  const textWidth = ctx.measureText(statusMessage).width;
   const boxWidth = textWidth + 36;
   const boxHeight = 42;
   const boxX = GAME_WIDTH / 2 - boxWidth / 2;
@@ -283,12 +303,35 @@ function drawCollisionMessage() {
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
   ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
 
-  ctx.strokeStyle = "#ef4444";
+  ctx.strokeStyle = statusMessageColor;
   ctx.lineWidth = 2;
   ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
 
   ctx.fillStyle = "#f8fafc";
-  ctx.fillText(collisionMessage, GAME_WIDTH / 2, boxY + boxHeight / 2);
+  ctx.fillText(statusMessage, GAME_WIDTH / 2, boxY + boxHeight / 2);
+  ctx.restore();
+}
+
+function drawLevelCompleteBanner() {
+  if (!levelComplete) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+  ctx.fillRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.strokeStyle = "#22c55e";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#4ade80";
+  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Level 1 Complete!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 14);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Final Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
   ctx.restore();
 }
 
@@ -307,9 +350,32 @@ function checkDefenderCollisions() {
 
     if (distance < puck.radius + defender.radius) {
       resetPuck();
-      collisionMessage = "Blocked by Defender! Puck Reset";
-      collisionMessageTimer = 1.5;
+      showStatusMessage("Blocked by Defender! Puck Reset", "#ef4444", 1.5);
       break;
+    }
+  }
+}
+
+function checkGoal() {
+  const inGoalX =
+    puck.x + puck.radius >= RIGHT_GOAL.x &&
+    puck.x - puck.radius <= RIGHT_GOAL.x + RIGHT_GOAL.depth;
+  const inGoalY =
+    puck.y >= RIGHT_GOAL.yTop &&
+    puck.y <= RIGHT_GOAL.yBottom;
+
+  if (inGoalX && inGoalY) {
+    score += 1;
+    if (scoreValueEl) {
+      scoreValueEl.textContent = String(score);
+    }
+    resetPuck();
+
+    if (score >= TARGET_SCORE) {
+      levelComplete = true;
+      showStatusMessage("GOAL!", "#22c55e", 1.5);
+    } else {
+      showStatusMessage("GOAL!", "#22c55e", 1.5);
     }
   }
 }
@@ -395,9 +461,10 @@ function update(deltaTime) {
 
   constrainPuckToRink();
   checkDefenderCollisions();
+  checkGoal();
 
-  if (collisionMessageTimer > 0) {
-    collisionMessageTimer = Math.max(0, collisionMessageTimer - deltaTime);
+  if (statusMessageTimer > 0) {
+    statusMessageTimer = Math.max(0, statusMessageTimer - deltaTime);
   }
 }
 
@@ -408,7 +475,8 @@ function render() {
   drawRink();
   drawDefenders();
   drawPuck();
-  drawCollisionMessage();
+  drawStatusMessage();
+  drawLevelCompleteBanner();
 }
 
 function gameLoop(timestamp) {

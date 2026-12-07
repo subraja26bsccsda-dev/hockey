@@ -15,9 +15,31 @@ body {
 
 .game-container {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 16px;
+}
+
+.hud {
+  width: 1000px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background-color: #0f2342;
+  border: 2px solid #1e3a5f;
+  border-radius: 6px;
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+#scoreValue {
+  color: #38bdf8;
 }
 
 #gameCanvas {
