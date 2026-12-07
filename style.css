@@ -118,6 +118,78 @@ body {
   background-color: #1e293b;
 }
 
+.hud-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hud-btn {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  background-color: #1e3a5f;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.hud-btn:hover {
+  background-color: #2563eb;
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 13, 26, 0.84);
+  backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-radius: 6px;
+  text-align: center;
+  padding: 24px;
+}
+
+.menu-title {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #38bdf8;
+  text-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+}
+
+.menu-subtitle {
+  font-size: 18px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.menu-info {
+  background: rgba(15, 35, 66, 0.9);
+  border: 1px solid #1e3a5f;
+  border-radius: 8px;
+  padding: 14px 24px;
+  color: #e2e8f0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.start-btn {
+  padding: 14px 38px;
+  font-size: 20px;
+}
+
+.overlay-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .hidden {
   display: none;
 }

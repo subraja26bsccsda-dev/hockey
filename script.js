@@ -189,6 +189,14 @@ const timerValueEl = document.getElementById("timerValue");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
 const restartBtn = document.getElementById("restartBtn");
 const mainMenuBtn = document.getElementById("mainMenuBtn");
+const mainMenuOverlay = document.getElementById("mainMenuOverlay");
+const pauseOverlay = document.getElementById("pauseOverlay");
+const startGameBtn = document.getElementById("startGameBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const soundToggleBtn = document.getElementById("soundToggleBtn");
+const resumeBtn = document.getElementById("resumeBtn");
+const pauseRestartBtn = document.getElementById("pauseRestartBtn");
+const pauseMenuBtn = document.getElementById("pauseMenuBtn");
 
 const TARGET_SCORE = 3;
 const GOAL_POINTS = 100;
@@ -214,8 +222,88 @@ let goalFlashTimer = 0;
 let levelComplete = false;
 let timeUp = false;
 let gameOver = false;
+let inMainMenu = true;
+let isPaused = false;
+let soundEnabled = true;
 let timeRemaining = 0;
 let timerAccumulator = 0;
+
+// Web Audio API sound effects & background music
+let audioCtx = null;
+let bgMusicInterval = null;
+let bgNoteIndex = 0;
+
+function ensureAudioContext() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", volume = 0.12) {
+  const ctxAudio = ensureAudioContext();
+  if (!ctxAudio) return;
+
+  const osc = ctxAudio.createOscillator();
+  const gain = ctxAudio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+
+  gain.gain.setValueAtTime(volume, ctxAudio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + duration);
+
+  osc.connect(gain);
+  gain.connect(ctxAudio.destination);
+  osc.start();
+  osc.stop(ctxAudio.currentTime + duration);
+}
+
+function playGoalSound() {
+  playTone(523.25, 0.12, "triangle", 0.16);
+  setTimeout(() => playTone(659.25, 0.18, "triangle", 0.16), 90);
+}
+
+function playHitSound() {
+  playTone(140, 0.2, "sawtooth", 0.14);
+}
+
+function playLevelCompleteSound() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+    setTimeout(() => playTone(freq, 0.18, "triangle", 0.15), idx * 90);
+  });
+}
+
+function playGameOverSound() {
+  [330, 261.63, 196].forEach((freq, idx) => {
+    setTimeout(() => playTone(freq, 0.22, "sawtooth", 0.12), idx * 120);
+  });
+}
+
+function startBgMusic() {
+  if (!soundEnabled || bgMusicInterval) return;
+  const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 392.0, 349.23];
+  bgMusicInterval = setInterval(() => {
+    if (!soundEnabled || inMainMenu || isPaused || gameOver || timeUp || levelComplete) {
+      return;
+    }
+    playTone(notes[bgNoteIndex % notes.length], 0.16, "sine", 0.04);
+    bgNoteIndex += 1;
+  }, 320);
+}
+
+function stopBgMusic() {
+  if (bgMusicInterval) {
+    clearInterval(bgMusicInterval);
+    bgMusicInterval = null;
+  }
+}
 
 const RIGHT_GOAL = {
   x: RINK.x + RINK.width - 78,
@@ -234,6 +322,9 @@ window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
     e.preventDefault();
+  }
+  if ((key === "p" || key === "escape") && !inMainMenu && !levelComplete && !timeUp && !gameOver) {
+    togglePause();
   }
   keys[key] = true;
 });
@@ -743,7 +834,41 @@ function restartCurrentLevel() {
   showStatusMessage(`Level ${currentLevel} Restarted!`, "#38bdf8", 1.5);
 }
 
-function returnToMainMenu() {
+function startGame() {
+  inMainMenu = false;
+  isPaused = false;
+  if (mainMenuOverlay) mainMenuOverlay.classList.add("hidden");
+  if (pauseOverlay) pauseOverlay.classList.add("hidden");
+  if (pauseBtn) pauseBtn.classList.remove("hidden");
+
+  returnToMainMenu(true);
+  startBgMusic();
+}
+
+function togglePause() {
+  if (inMainMenu || levelComplete || timeUp || gameOver) return;
+  isPaused = !isPaused;
+  if (pauseOverlay) {
+    pauseOverlay.classList.toggle("hidden", !isPaused);
+  }
+  if (pauseBtn) {
+    pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  if (soundToggleBtn) {
+    soundToggleBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+  }
+  if (!soundEnabled) {
+    stopBgMusic();
+  } else if (!inMainMenu) {
+    startBgMusic();
+  }
+}
+
+function returnToMainMenu(stayInGame = false) {
   currentLevel = 1;
   goalsInLevel = 0;
   totalScore = 0;
@@ -756,6 +881,7 @@ function returnToMainMenu() {
   levelComplete = false;
   timeUp = false;
   gameOver = false;
+  isPaused = false;
   timerAccumulator = 0;
   timeRemaining = 0;
   defenderSpeedMultiplier = 1;
@@ -769,9 +895,30 @@ function returnToMainMenu() {
   updateLivesHUD();
   updateTimerHUD();
   hideEndButtons();
+  if (pauseOverlay) pauseOverlay.classList.add("hidden");
+  if (pauseBtn) pauseBtn.textContent = "Pause";
 
-  showStatusMessage("Back to Level 1!", "#38bdf8", 1.5);
+  if (!stayInGame) {
+    inMainMenu = true;
+    if (mainMenuOverlay) mainMenuOverlay.classList.remove("hidden");
+    if (pauseBtn) pauseBtn.classList.add("hidden");
+    stopBgMusic();
+  } else {
+    showStatusMessage("Level 1 — Go!", "#38bdf8", 1.5);
+  }
 }
+
+if (startGameBtn) startGameBtn.addEventListener("click", startGame);
+if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+if (soundToggleBtn) soundToggleBtn.addEventListener("click", toggleSound);
+if (resumeBtn) resumeBtn.addEventListener("click", togglePause);
+if (pauseRestartBtn) {
+  pauseRestartBtn.addEventListener("click", () => {
+    togglePause();
+    restartCurrentLevel();
+  });
+}
+if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", () => returnToMainMenu(false));
 
 if (nextLevelBtn) {
   nextLevelBtn.addEventListener("click", startNextLevel);
@@ -782,7 +929,7 @@ if (restartBtn) {
 }
 
 if (mainMenuBtn) {
-  mainMenuBtn.addEventListener("click", returnToMainMenu);
+  mainMenuBtn.addEventListener("click", () => returnToMainMenu(false));
 }
 
 function resetPuck() {
@@ -824,10 +971,12 @@ function checkDefenderCollisions() {
 
       if (lives === 0) {
         gameOver = true;
+        playGameOverSound();
         if (restartBtn) restartBtn.classList.remove("hidden");
         if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
         showStatusMessage("GAME OVER!", "#ef4444", 2.0);
       } else {
+        playHitSound();
         showStatusMessage(`Hit! Lives Left: ${lives}`, "#ef4444", 1.5);
       }
       return;
@@ -856,6 +1005,7 @@ function checkGoal() {
 
     if (goalsInLevel >= TARGET_SCORE) {
       const levelBonus = awardLevelCompletionBonuses();
+      playLevelCompleteSound();
       if (currentLevel === 1) {
         currentLevel = 2;
         goalsInLevel = 0;
@@ -893,6 +1043,7 @@ function checkGoal() {
         defenderSpeedMultiplier = 1.65 + goalsInLevel * 0.14;
       }
       showStatusMessage(`GOAL! +${GOAL_POINTS}`, "#22c55e", 1.5);
+      playGoalSound();
     }
   }
 }
@@ -1032,7 +1183,7 @@ function update(deltaTime) {
     goalFlashTimer = Math.max(0, goalFlashTimer - deltaTime);
   }
 
-  if (levelComplete || timeUp || gameOver) return;
+  if (inMainMenu || isPaused || levelComplete || timeUp || gameOver) return;
 
   levelElapsedTime += deltaTime;
 
