@@ -195,6 +195,7 @@ const GOAL_POINTS = 100;
 const NO_HIT_BONUS = 150;
 const BASE_PUCK_SPEED = 320;
 const LEVEL3_TIME_LIMIT = 45;
+const LEVEL4_TIME_LIMIT = 35;
 const MAX_LIVES = 3;
 const COLLISION_COOLDOWN_SECONDS = 1.0;
 const GOAL_COOLDOWN_SECONDS = 0.3;
@@ -494,11 +495,15 @@ function drawLevelCompleteBanner() {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#4ade80";
   ctx.font = "bold 30px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`LEVEL ${currentLevel} COMPLETED`, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+  ctx.fillText(
+    currentLevel === 4 ? "CHAMPIONSHIP VICTORY!" : `LEVEL ${currentLevel} COMPLETED`,
+    GAME_WIDTH / 2,
+    GAME_HEIGHT / 2 - 16
+  );
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  if (currentLevel === 3) {
+  if (currentLevel >= 3) {
     ctx.fillText(
       `Total Score: ${totalScore}  |  Bonus: ${bonusPoints}  |  Time Left: ${timeRemaining}s`,
       GAME_WIDTH / 2,
@@ -551,8 +556,12 @@ function drawTimeUpBanner() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#f87171";
-  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
-  ctx.fillText("TIME UP!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+  ctx.font = "bold 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    currentLevel === 4 ? "CHAMPIONSHIP FAILED!" : "TIME UP!",
+    GAME_WIDTH / 2,
+    GAME_HEIGHT / 2 - 16
+  );
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
@@ -635,7 +644,7 @@ function resetMovingDefenders() {
 
 function updateTimerHUD() {
   if (!timerValueEl) return;
-  timerValueEl.textContent = currentLevel === 3 ? `${timeRemaining}s` : "--";
+  timerValueEl.textContent = currentLevel >= 3 ? `${timeRemaining}s` : "--";
 }
 
 function updateScoreHUD() {
@@ -666,7 +675,12 @@ function startNextLevel() {
   timeUp = false;
   goalCooldown = 0;
   timerAccumulator = 0;
-  timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
+  timeRemaining =
+    currentLevel === 4
+      ? LEVEL4_TIME_LIMIT
+      : currentLevel === 3
+      ? LEVEL3_TIME_LIMIT
+      : 0;
   defenderSpeedMultiplier =
     currentLevel === 2 ? 1.25 : currentLevel === 3 ? 1.5 : 1.65;
   puck.speed =
@@ -710,7 +724,12 @@ function restartCurrentLevel() {
   timeUp = false;
   gameOver = false;
   timerAccumulator = 0;
-  timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
+  timeRemaining =
+    currentLevel === 4
+      ? LEVEL4_TIME_LIMIT
+      : currentLevel === 3
+      ? LEVEL3_TIME_LIMIT
+      : 0;
   defenderSpeedMultiplier = currentLevel === 3 ? 1.5 : currentLevel === 2 ? 1.25 : 1;
 
   resetPuck();
@@ -870,6 +889,8 @@ function checkGoal() {
     } else {
       if (currentLevel === 3) {
         defenderSpeedMultiplier = 1.5 + goalsInLevel * 0.12;
+      } else if (currentLevel === 4) {
+        defenderSpeedMultiplier = 1.65 + goalsInLevel * 0.14;
       }
       showStatusMessage(`GOAL! +${GOAL_POINTS}`, "#22c55e", 1.5);
     }
@@ -1015,7 +1036,7 @@ function update(deltaTime) {
 
   levelElapsedTime += deltaTime;
 
-  if (currentLevel === 3) {
+  if (currentLevel >= 3) {
     timerAccumulator += deltaTime;
     while (timerAccumulator >= 1) {
       timerAccumulator -= 1;
@@ -1025,7 +1046,12 @@ function update(deltaTime) {
       if (timeRemaining === 0) {
         timeUp = true;
         if (restartBtn) restartBtn.classList.remove("hidden");
-        showStatusMessage("TIME UP!", "#ef4444", 2.0);
+        if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
+        showStatusMessage(
+          currentLevel === 4 ? "CHAMPIONSHIP FAILED!" : "TIME UP!",
+          "#ef4444",
+          2.0
+        );
         return;
       }
     }
