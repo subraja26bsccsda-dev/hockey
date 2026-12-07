@@ -21,6 +21,27 @@ const RINK = {
   creaseFill: "#b6e0fe",
 };
 
+const puck = {
+  x: RINK.x + 150,
+  y: RINK.y + RINK.height / 2,
+  radius: 14,
+  speed: 320,
+  vx: 0,
+  vy: 0,
+  fillColor: "#111827",
+  strokeColor: "#e2e8f0",
+};
+
+const keys = {};
+
+window.addEventListener("keydown", (e) => {
+  keys[e.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
 let lastTime = 0;
 
 function drawRoundedRectPath(x, y, width, height, radius) {
@@ -199,8 +220,47 @@ function drawRink() {
   ctx.stroke();
 }
 
+function drawPuck() {
+  ctx.save();
+  ctx.fillStyle = puck.fillColor;
+  ctx.strokeStyle = puck.strokeColor;
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.arc(puck.x, puck.y, puck.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 function update(deltaTime) {
-  // Game state updates will go here
+  let moveX = 0;
+  let moveY = 0;
+
+  if (keys["arrowleft"] || keys["a"]) moveX -= 1;
+  if (keys["arrowright"] || keys["d"]) moveX += 1;
+  if (keys["arrowup"] || keys["w"]) moveY -= 1;
+  if (keys["arrowdown"] || keys["s"]) moveY += 1;
+
+  if (moveX !== 0 && moveY !== 0) {
+    const invSqrt2 = 1 / Math.SQRT2;
+    moveX *= invSqrt2;
+    moveY *= invSqrt2;
+  }
+
+  puck.vx = moveX * puck.speed;
+  puck.vy = moveY * puck.speed;
+
+  puck.x += puck.vx * deltaTime;
+  puck.y += puck.vy * deltaTime;
+
+  const minX = RINK.x + puck.radius;
+  const maxX = RINK.x + RINK.width - puck.radius;
+  const minY = RINK.y + puck.radius;
+  const maxY = RINK.y + RINK.height - puck.radius;
+
+  puck.x = Math.max(minX, Math.min(maxX, puck.x));
+  puck.y = Math.max(minY, Math.min(maxY, puck.y));
 }
 
 function render() {
@@ -208,6 +268,7 @@ function render() {
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   drawRink();
+  drawPuck();
 }
 
 function gameLoop(timestamp) {
