@@ -133,7 +133,49 @@ const level3ExtraDefenders = [
   },
 ];
 
+const level4ExtraDefenders = [
+  {
+    x: 680,
+    y: 225,
+    radius: 20,
+    axis: "x",
+    speed: 270,
+    dir: -1,
+    min: 340,
+    max: 740,
+    fillColor: "#1e3a8a",
+    strokeColor: "#a855f7",
+  },
+  {
+    x: 380,
+    y: 375,
+    radius: 20,
+    axis: "x",
+    speed: 265,
+    dir: 1,
+    min: 340,
+    max: 740,
+    fillColor: "#1e3a8a",
+    strokeColor: "#a855f7",
+  },
+  {
+    x: 875,
+    y: 260,
+    radius: 20,
+    axis: "y",
+    speed: 230,
+    dir: 1,
+    min: 185,
+    max: 415,
+    fillColor: "#1e3a8a",
+    strokeColor: "#a855f7",
+  },
+];
+
 function getActiveMovingDefenders() {
+  if (currentLevel >= 4) {
+    return [...movingDefenders, ...level3ExtraDefenders, ...level4ExtraDefenders];
+  }
   return currentLevel >= 3
     ? [...movingDefenders, ...level3ExtraDefenders]
     : movingDefenders;
@@ -564,6 +606,12 @@ const INITIAL_LEVEL3_DEFENDERS = level3ExtraDefenders.map((d) => ({
   dir: d.dir,
 }));
 
+const INITIAL_LEVEL4_DEFENDERS = level4ExtraDefenders.map((d) => ({
+  x: d.x,
+  y: d.y,
+  dir: d.dir,
+}));
+
 function resetMovingDefenders() {
   movingDefenders.forEach((defender, index) => {
     defender.x = INITIAL_MOVING_DEFENDERS[index].x;
@@ -575,6 +623,12 @@ function resetMovingDefenders() {
     defender.x = INITIAL_LEVEL3_DEFENDERS[index].x;
     defender.y = INITIAL_LEVEL3_DEFENDERS[index].y;
     defender.dir = INITIAL_LEVEL3_DEFENDERS[index].dir;
+  });
+
+  level4ExtraDefenders.forEach((defender, index) => {
+    defender.x = INITIAL_LEVEL4_DEFENDERS[index].x;
+    defender.y = INITIAL_LEVEL4_DEFENDERS[index].y;
+    defender.dir = INITIAL_LEVEL4_DEFENDERS[index].dir;
   });
 }
 
@@ -612,8 +666,14 @@ function startNextLevel() {
   goalCooldown = 0;
   timerAccumulator = 0;
   timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
-  defenderSpeedMultiplier = currentLevel === 2 ? 1.25 : 1.5;
-  puck.speed = currentLevel === 2 ? BASE_PUCK_SPEED * 1.1 : BASE_PUCK_SPEED * 1.22;
+  defenderSpeedMultiplier =
+    currentLevel === 2 ? 1.25 : currentLevel === 3 ? 1.5 : 1.65;
+  puck.speed =
+    currentLevel === 2
+      ? BASE_PUCK_SPEED * 1.1
+      : currentLevel === 3
+      ? BASE_PUCK_SPEED * 1.22
+      : BASE_PUCK_SPEED * 1.28;
 
   resetPuck();
   resetMovingDefenders();
@@ -792,11 +852,17 @@ function checkGoal() {
           nextLevelBtn.classList.remove("hidden");
         }
         showStatusMessage(`GOAL! +${levelBonus} Bonus!`, "#22c55e", 1.5);
+      } else if (currentLevel === 3) {
+        levelComplete = true;
+        if (nextLevelBtn) {
+          nextLevelBtn.classList.remove("hidden");
+        }
+        showStatusMessage(`Level 3 Complete! +${levelBonus} Bonus!`, "#22c55e", 2.0);
       } else {
         levelComplete = true;
         if (restartBtn) restartBtn.classList.remove("hidden");
         if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
-        showStatusMessage(`Level 3 Complete! +${levelBonus} Bonus!`, "#22c55e", 2.0);
+        showStatusMessage(`CHAMPIONSHIP COMPLETE! +${levelBonus} Bonus!`, "#22c55e", 2.0);
       }
     } else {
       if (currentLevel === 3) {
