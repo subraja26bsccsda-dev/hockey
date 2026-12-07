@@ -385,12 +385,12 @@ function checkDefenderCollisions() {
   for (const defender of [...defenders, ...movingDefenders]) {
     const dx = puck.x - defender.x;
     const dy = puck.y - defender.y;
-    const distance = Math.hypot(dx, dy);
+    const radiusSum = puck.radius + defender.radius;
 
-    if (distance < puck.radius + defender.radius) {
+    if (dx * dx + dy * dy < radiusSum * radiusSum) {
       resetPuck();
-      showStatusMessage("Blocked by Defender! Puck Reset", "#ef4444", 1.5);
-      break;
+      showStatusMessage("Collision! Puck Reset", "#ef4444", 1.5);
+      return;
     }
   }
 }
