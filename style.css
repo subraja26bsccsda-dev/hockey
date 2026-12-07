@@ -46,6 +46,10 @@ body {
   color: #fbbf24;
 }
 
+#livesValue {
+  color: #f87171;
+}
+
 .canvas-wrapper {
   position: relative;
   display: inline-block;
@@ -72,6 +76,42 @@ body {
 .next-level-btn:hover {
   background-color: #16a34a;
   transform: translate(-50%, -52%);
+}
+
+.banner-actions {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 12px;
+}
+
+.action-btn {
+  padding: 11px 22px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #22c55e;
+  border: 2px solid #86efac;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.action-btn:hover {
+  background-color: #16a34a;
+  transform: translateY(-2px);
+}
+
+.menu-btn {
+  background-color: #334155;
+  border-color: #94a3b8;
+}
+
+.menu-btn:hover {
+  background-color: #1e293b;
 }
 
 .hidden {

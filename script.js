@@ -141,18 +141,26 @@ function getActiveMovingDefenders() {
 
 const scoreValueEl = document.getElementById("scoreValue");
 const levelValueEl = document.getElementById("levelValue");
+const livesValueEl = document.getElementById("livesValue");
 const timerValueEl = document.getElementById("timerValue");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
 const restartBtn = document.getElementById("restartBtn");
+const mainMenuBtn = document.getElementById("mainMenuBtn");
 
 const TARGET_SCORE = 3;
 const BASE_PUCK_SPEED = 320;
 const LEVEL3_TIME_LIMIT = 45;
+const MAX_LIVES = 3;
+const COLLISION_COOLDOWN_SECONDS = 1.0;
+
 let currentLevel = 1;
 let defenderSpeedMultiplier = 1;
 let score = 0;
+let lives = MAX_LIVES;
+let collisionCooldown = 0;
 let levelComplete = false;
 let timeUp = false;
+let gameOver = false;
 let timeRemaining = 0;
 let timerAccumulator = 0;
 
@@ -442,6 +450,29 @@ function drawLevelCompleteBanner() {
   ctx.restore();
 }
 
+function drawGameOverBanner() {
+  if (!gameOver) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+  ctx.fillRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("GAME OVER", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Level ${currentLevel} • Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  ctx.restore();
+}
+
 function drawTimeUpBanner() {
   if (!timeUp) return;
 
@@ -462,6 +493,29 @@ function drawTimeUpBanner() {
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 18px system-ui, -apple-system, sans-serif";
   ctx.fillText(`Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+  ctx.restore();
+}
+
+function drawGameOverBanner() {
+  if (!gameOver) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+  ctx.fillRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(GAME_WIDTH / 2 - 220, GAME_HEIGHT / 2 - 55, 440, 110);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("GAME OVER", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Level ${currentLevel} • Score: ${score} / ${TARGET_SCORE}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
   ctx.restore();
 }
 
@@ -518,10 +572,25 @@ function startNextLevel() {
   showStatusMessage(`Level ${currentLevel}! Speed Up!`, "#38bdf8", 2.0);
 }
 
+function updateLivesHUD() {
+  if (livesValueEl) {
+    livesValueEl.textContent = String(lives);
+  }
+}
+
+function hideEndButtons() {
+  if (nextLevelBtn) nextLevelBtn.classList.add("hidden");
+  if (restartBtn) restartBtn.classList.add("hidden");
+  if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
+}
+
 function restartCurrentLevel() {
   score = 0;
+  lives = MAX_LIVES;
+  collisionCooldown = 0;
   levelComplete = false;
   timeUp = false;
+  gameOver = false;
   timerAccumulator = 0;
   timeRemaining = currentLevel === 3 ? LEVEL3_TIME_LIMIT : 0;
   defenderSpeedMultiplier = currentLevel === 3 ? 1.5 : currentLevel === 2 ? 1.25 : 1;
@@ -530,10 +599,36 @@ function restartCurrentLevel() {
   resetMovingDefenders();
 
   if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateLivesHUD();
   updateTimerHUD();
-  if (restartBtn) restartBtn.classList.add("hidden");
+  hideEndButtons();
 
   showStatusMessage(`Level ${currentLevel} Restarted!`, "#38bdf8", 1.5);
+}
+
+function returnToMainMenu() {
+  currentLevel = 1;
+  score = 0;
+  lives = MAX_LIVES;
+  collisionCooldown = 0;
+  levelComplete = false;
+  timeUp = false;
+  gameOver = false;
+  timerAccumulator = 0;
+  timeRemaining = 0;
+  defenderSpeedMultiplier = 1;
+  puck.speed = BASE_PUCK_SPEED;
+
+  resetPuck();
+  resetMovingDefenders();
+
+  if (levelValueEl) levelValueEl.textContent = String(currentLevel);
+  if (scoreValueEl) scoreValueEl.textContent = String(score);
+  updateLivesHUD();
+  updateTimerHUD();
+  hideEndButtons();
+
+  showStatusMessage("Back to Level 1!", "#38bdf8", 1.5);
 }
 
 if (nextLevelBtn) {
@@ -542,6 +637,10 @@ if (nextLevelBtn) {
 
 if (restartBtn) {
   restartBtn.addEventListener("click", restartCurrentLevel);
+}
+
+if (mainMenuBtn) {
+  mainMenuBtn.addEventListener("click", returnToMainMenu);
 }
 
 function resetPuck() {
@@ -567,14 +666,27 @@ function updateMovingDefenders(deltaTime) {
 }
 
 function checkDefenderCollisions() {
+  if (collisionCooldown > 0) return;
+
   for (const defender of [...defenders, ...getActiveMovingDefenders()]) {
     const dx = puck.x - defender.x;
     const dy = puck.y - defender.y;
     const radiusSum = puck.radius + defender.radius;
 
     if (dx * dx + dy * dy < radiusSum * radiusSum) {
+      lives = Math.max(0, lives - 1);
+      updateLivesHUD();
+      collisionCooldown = COLLISION_COOLDOWN_SECONDS;
       resetPuck();
-      showStatusMessage("Collision! Puck Reset", "#ef4444", 1.5);
+
+      if (lives === 0) {
+        gameOver = true;
+        if (restartBtn) restartBtn.classList.remove("hidden");
+        if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
+        showStatusMessage("GAME OVER!", "#ef4444", 2.0);
+      } else {
+        showStatusMessage(`Hit! Lives Left: ${lives}`, "#ef4444", 1.5);
+      }
       return;
     }
   }
@@ -689,7 +801,11 @@ function update(deltaTime) {
     statusMessageTimer = Math.max(0, statusMessageTimer - deltaTime);
   }
 
-  if (levelComplete || timeUp) return;
+  if (collisionCooldown > 0) {
+    collisionCooldown = Math.max(0, collisionCooldown - deltaTime);
+  }
+
+  if (levelComplete || timeUp || gameOver) return;
 
   if (currentLevel === 3) {
     timerAccumulator += deltaTime;
@@ -743,6 +859,7 @@ function render() {
   drawStatusMessage();
   drawLevelCompleteBanner();
   drawTimeUpBanner();
+  drawGameOverBanner();
 }
 
 function gameLoop(timestamp) {

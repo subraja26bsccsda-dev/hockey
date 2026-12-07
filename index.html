@@ -13,13 +13,17 @@
         <header class="hud">
             <div class="hud-item">Level <span id="levelValue">1</span></div>
             <div class="hud-item">Score: <span id="scoreValue">0</span></div>
+            <div class="hud-item">Lives: <span id="livesValue">3</span></div>
             <div class="hud-item">Time: <span id="timerValue">--</span></div>
             <div class="hud-item">Target: 3</div>
         </header>
         <div class="canvas-wrapper">
             <canvas id="gameCanvas" width="1000" height="600"></canvas>
             <button id="nextLevelBtn" class="next-level-btn hidden" type="button">Next Level</button>
-            <button id="restartBtn" class="next-level-btn hidden" type="button">Restart Level</button>
+            <div class="banner-actions">
+                <button id="restartBtn" class="action-btn hidden" type="button">Restart Level</button>
+                <button id="mainMenuBtn" class="action-btn menu-btn hidden" type="button">Main Menu</button>
+            </div>
         </div>
     </main>
     <script src="script.js"></script>
