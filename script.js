@@ -35,11 +35,21 @@ const puck = {
 const keys = {};
 
 window.addEventListener("keydown", (e) => {
-  keys[e.key.toLowerCase()] = true;
+  const key = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+    e.preventDefault();
+  }
+  keys[key] = true;
 });
 
 window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", () => {
+  for (const key in keys) {
+    keys[key] = false;
+  }
 });
 
 let lastTime = 0;
@@ -272,7 +282,8 @@ function render() {
 }
 
 function gameLoop(timestamp) {
-  const deltaTime = (timestamp - lastTime) / 1000;
+  const rawDelta = (timestamp - lastTime) / 1000;
+  const deltaTime = lastTime === 0 ? 0 : Math.min(rawDelta, 0.05);
   lastTime = timestamp;
 
   update(deltaTime);
