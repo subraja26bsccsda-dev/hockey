@@ -94,6 +94,51 @@ const movingDefenders = [
   },
 ];
 
+const level3ExtraDefenders = [
+  {
+    x: 520,
+    y: 300,
+    radius: 21,
+    axis: "x",
+    speed: 225,
+    dir: 1,
+    min: 330,
+    max: 700,
+    fillColor: "#1e40af",
+    strokeColor: "#f97316",
+  },
+  {
+    x: 650,
+    y: 190,
+    radius: 21,
+    axis: "y",
+    speed: 175,
+    dir: -1,
+    min: 95,
+    max: 295,
+    fillColor: "#1e40af",
+    strokeColor: "#f97316",
+  },
+  {
+    x: 650,
+    y: 410,
+    radius: 21,
+    axis: "y",
+    speed: 185,
+    dir: 1,
+    min: 305,
+    max: 505,
+    fillColor: "#1e40af",
+    strokeColor: "#f97316",
+  },
+];
+
+function getActiveMovingDefenders() {
+  return currentLevel >= 3
+    ? [...movingDefenders, ...level3ExtraDefenders]
+    : movingDefenders;
+}
+
 const scoreValueEl = document.getElementById("scoreValue");
 const levelValueEl = document.getElementById("levelValue");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
@@ -315,7 +360,7 @@ function drawRink() {
 }
 
 function drawDefenders() {
-  for (const defender of [...defenders, ...movingDefenders]) {
+  for (const defender of [...defenders, ...getActiveMovingDefenders()]) {
     ctx.save();
     ctx.fillStyle = defender.fillColor;
     ctx.strokeStyle = defender.strokeColor;
@@ -397,11 +442,23 @@ const INITIAL_MOVING_DEFENDERS = movingDefenders.map((d) => ({
   dir: d.dir,
 }));
 
+const INITIAL_LEVEL3_DEFENDERS = level3ExtraDefenders.map((d) => ({
+  x: d.x,
+  y: d.y,
+  dir: d.dir,
+}));
+
 function resetMovingDefenders() {
   movingDefenders.forEach((defender, index) => {
     defender.x = INITIAL_MOVING_DEFENDERS[index].x;
     defender.y = INITIAL_MOVING_DEFENDERS[index].y;
     defender.dir = INITIAL_MOVING_DEFENDERS[index].dir;
+  });
+
+  level3ExtraDefenders.forEach((defender, index) => {
+    defender.x = INITIAL_LEVEL3_DEFENDERS[index].x;
+    defender.y = INITIAL_LEVEL3_DEFENDERS[index].y;
+    defender.dir = INITIAL_LEVEL3_DEFENDERS[index].dir;
   });
 }
 
@@ -434,7 +491,7 @@ function resetPuck() {
 }
 
 function updateMovingDefenders(deltaTime) {
-  for (const defender of movingDefenders) {
+  for (const defender of getActiveMovingDefenders()) {
     const coord = defender.axis === "y" ? "y" : "x";
     defender[coord] += defender.speed * defenderSpeedMultiplier * defender.dir * deltaTime;
 
@@ -449,7 +506,7 @@ function updateMovingDefenders(deltaTime) {
 }
 
 function checkDefenderCollisions() {
-  for (const defender of [...defenders, ...movingDefenders]) {
+  for (const defender of [...defenders, ...getActiveMovingDefenders()]) {
     const dx = puck.x - defender.x;
     const dy = puck.y - defender.y;
     const radiusSum = puck.radius + defender.radius;
